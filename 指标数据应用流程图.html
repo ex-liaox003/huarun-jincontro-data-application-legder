@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>指标数据应用流程图</title>
+<style>
+:root{--org:#f5a623;--deep:#b57207;--ink:#2b3440;--line:#e3d9c6;}
+*{box-sizing:border-box;}
+body{margin:0;font-family:"Microsoft YaHei","PingFang SC",sans-serif;color:var(--ink);background:#f6f4ef;font-size:14px;line-height:1.85;}
+.page{max-width:1100px;margin:24px auto 60px;background:#fff;box-shadow:0 2px 18px rgba(90,70,20,.10);border-radius:10px;overflow:hidden;}
+.cover{background:linear-gradient(135deg,#d48a10,#f5a623 60%,#f7b84e);color:#fff;padding:38px 52px 30px;}
+.cover h1{margin:0;font-size:27px;letter-spacing:3px;}
+.cover .sub{margin-top:8px;font-size:14px;opacity:.92;}
+.cover .meta{margin-top:18px;display:flex;gap:34px;flex-wrap:wrap;font-size:13px;opacity:.95;}
+.cover .meta b{display:block;font-size:12px;opacity:.75;font-weight:400;margin-bottom:2px;}
+.diagram{padding:26px 26px 10px;}
+.diagram svg{display:block;width:100%;height:auto;}
+.notes{margin:6px 52px 8px;padding:0;}
+.notes h2{font-size:16px;margin:26px 0 10px;color:#7a5207;padding:6px 12px;background:#fdf6e8;border-left:4px solid var(--org);border-radius:0 6px 6px 0;}
+.notes ol{margin:8px 0 18px;padding-left:26px;}
+.notes li{margin:6px 0;}
+.notes b{color:#7a5207;}
+footer{padding:14px 52px 26px;color:#9aa3af;font-size:12px;border-top:1px solid #eee;margin-top:16px;}
+@media print{body{background:#fff;}.page{box-shadow:none;margin:0;}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="cover">
+    <h1>指标数据应用流程图</h1>
+    <div class="sub">指标底表 → 指标台账管理 → 预算填报 / 固定报表展示 → 管理驾驶舱展示</div>
+    <div class="meta">
+      <span><b>流程版本</b>V1.0</span>
+      <span><b>编制日期</b>2026-11-25</span>
+      <span><b>涉及模块</b>指标台账管理 · 预算填报 · 固定报表 · 管理驾驶舱</span>
+    </div>
+  </div>
+
+  <div class="diagram">
+  <svg viewBox="0 0 1000 930" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei,PingFang SC,sans-serif">
+    <defs>
+      <marker id="mFlow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b57207"/></marker>
+      <marker id="mData" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e8b74"/></marker>
+      <linearGradient id="gHdr" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#d48a10"/><stop offset="1" stop-color="#f5a623"/>
+      </linearGradient>
+    </defs>
+
+    <!-- ════ 第一层：指标底表 ════ -->
+    <rect x="240" y="48" width="520" height="110" rx="10" fill="#fff" stroke="#d48a10" stroke-width="1.5"/>
+    <path d="M259,62 v14 a11,4 0 0 0 22,0 v-14" fill="#fdf3e0" stroke="#b57207" stroke-width="1.2"/>
+    <ellipse cx="270" cy="62" rx="11" ry="4" fill="#f5a623" stroke="#b57207" stroke-width="1.2"/>
+    <text x="294" y="74" font-size="15" font-weight="bold" fill="#7a5207">指标底表（底层基础数据表）</text>
+    <g>
+      <rect x="279" y="88" width="86" height="26" rx="6" fill="#fdf6e8" stroke="#ecd9b8"/>
+      <text x="322" y="105" font-size="12" fill="#8a5a08" text-anchor="middle">是否考核指标</text>
+      <rect x="379" y="88" width="98" height="26" rx="6" fill="#fdf6e8" stroke="#ecd9b8"/>
+      <text x="428" y="105" font-size="12" fill="#8a5a08" text-anchor="middle">是否高质量指标</text>
+      <rect x="491" y="88" width="98" height="26" rx="6" fill="#fdf6e8" stroke="#ecd9b8"/>
+      <text x="540" y="105" font-size="12" fill="#8a5a08" text-anchor="middle">是否有全年预算</text>
+      <rect x="603" y="88" width="118" height="26" rx="6" fill="#fdf6e8" stroke="#ecd9b8"/>
+      <text x="662" y="105" font-size="12" fill="#8a5a08" text-anchor="middle">是否有五年目标预算</text>
+    </g>
+    <text x="260" y="136" font-size="11.5" fill="#a08455">＊以上属性字段均按年度维护</text>
+
+    <!-- 底表 → 台账 -->
+    <path d="M500,158 V204" fill="none" stroke="#b57207" stroke-width="1.8" marker-end="url(#mFlow)"/>
+
+    <!-- ════ 第二层：指标台账管理 ════ -->
+    <rect x="250" y="208" width="500" height="120" rx="10" fill="#fff" stroke="#e3d9c6" stroke-width="1.5"/>
+    <path d="M250,218 q0,-10 10,-10 h480 q10,0 10,10 v24 h-500 z" fill="url(#gHdr)"/>
+    <text x="500" y="231" font-size="15" font-weight="bold" fill="#fff" text-anchor="middle">指标台账管理</text>
+    <text x="736" y="230" font-size="11" fill="#fff" opacity=".9" text-anchor="end">基于指标底表开展线上指标维护</text>
+    <g>
+      <rect x="370" y="250" width="100" height="28" rx="6" fill="#fdf6e8" stroke="#ecd9b8"/>
+      <text x="420" y="269" font-size="12.5" fill="#7a5207" text-anchor="middle">指标新增</text>
+      <rect x="530" y="250" width="100" height="28" rx="6" fill="#fdf6e8" stroke="#ecd9b8"/>
+      <text x="580" y="269" font-size="12.5" fill="#7a5207" text-anchor="middle">指标变更</text>
+      <rect x="310" y="284" width="170" height="28" rx="6" fill="#fdf6e8" stroke="#ecd9b8"/>
+      <text x="395" y="303" font-size="12.5" fill="#7a5207" text-anchor="middle">考核/高质量属性维护</text>
+      <rect x="510" y="284" width="180" height="28" rx="6" fill="#fdf6e8" stroke="#ecd9b8"/>
+      <text x="600" y="303" font-size="12.5" fill="#7a5207" text-anchor="middle">全年/五年预算属性维护</text>
+    </g>
+
+    <!-- 台账 → 两条分支 -->
+    <path d="M500,328 V352 H260 V402" fill="none" stroke="#b57207" stroke-width="1.8" marker-end="url(#mFlow)"/>
+    <path d="M500,328 V352 H740 V402" fill="none" stroke="#b57207" stroke-width="1.8" marker-end="url(#mFlow)"/>
+
+    <!-- ════ 第三层左：预算填报模块 ════ -->
+    <rect x="60" y="408" width="380" height="230" rx="10" fill="#fff" stroke="#e3d9c6" stroke-width="1.5"/>
+    <path d="M60,418 q0,-10 10,-10 h360 q10,0 10,10 v24 h-380 z" fill="url(#gHdr)"/>
+    <text x="250" y="431" font-size="15" font-weight="bold" fill="#fff" text-anchor="middle">预算填报模块</text>
+    <text x="416" y="430" font-size="11" fill="#fff" opacity=".9" text-anchor="end">年度预算填报</text>
+    <text x="84" y="466" font-size="13" font-weight="bold" fill="#7a5207">① 筛选需填报的指标清单</text>
+    <text x="84" y="488" font-size="12" fill="#4a5560">依据指标底表对应年度【是否有全年预算】字段</text>
+    <text x="84" y="507" font-size="12" fill="#4a5560">筛选出需要填报预算的指标清单</text>
+    <line x1="84" y1="524" x2="416" y2="524" stroke="#f0e6d2" stroke-width="1.2"/>
+    <text x="84" y="549" font-size="13" font-weight="bold" fill="#7a5207">② 用户填报预算数据</text>
+    <text x="84" y="571" font-size="12" fill="#4a5560">填报页面按指标、对应年度填写预算值</text>
+    <rect x="84" y="586" width="332" height="30" rx="6" fill="#eef7f4" stroke="#2e8b74" stroke-dasharray="4 3"/>
+    <text x="250" y="606" font-size="11.5" fill="#2e6e5e" text-anchor="middle">读取字段：是否有全年预算（按年度）</text>
+
+    <!-- 预算填报 → 固定报表（联动） -->
+    <path d="M440,560 H554" fill="none" stroke="#2e8b74" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#mData)"/>
+    <text x="500" y="545" font-size="10.5" fill="#2e8b74" text-anchor="middle">全年预算值</text>
+    <text x="500" y="580" font-size="10.5" fill="#2e8b74" text-anchor="middle">联动读取</text>
+
+    <!-- ════ 第三层右：固定报表展示 ════ -->
+    <rect x="560" y="408" width="380" height="230" rx="10" fill="#fff" stroke="#e3d9c6" stroke-width="1.5"/>
+    <path d="M560,418 q0,-10 10,-10 h360 q10,0 10,10 v24 h-380 z" fill="url(#gHdr)"/>
+    <text x="750" y="431" font-size="15" font-weight="bold" fill="#fff" text-anchor="middle">固定报表展示</text>
+    <text x="916" y="430" font-size="11" fill="#fff" opacity=".9" text-anchor="end">考核/高质量报表</text>
+    <g>
+      <rect x="584" y="452" width="162" height="28" rx="6" fill="#fdf6e8" stroke="#ecd9b8"/>
+      <text x="665" y="471" font-size="12.5" fill="#7a5207" text-anchor="middle">考核指标报表</text>
+      <rect x="762" y="452" width="162" height="28" rx="6" fill="#fdf6e8" stroke="#ecd9b8"/>
+      <text x="843" y="471" font-size="12.5" fill="#7a5207" text-anchor="middle">高质量指标报表</text>
+    </g>
+    <text x="584" y="502" font-size="12" fill="#4a5560">读取底表对应年度【是否考核指标】</text>
+    <text x="584" y="521" font-size="12" fill="#4a5560">【是否高质量指标】控制报表指标展示范围</text>
+    <line x1="584" y1="537" x2="916" y2="537" stroke="#f0e6d2" stroke-width="1.2"/>
+    <text x="584" y="561" font-size="13" font-weight="bold" fill="#7a5207">考核指标报表 · 全年预算值取数</text>
+    <text x="584" y="582" font-size="12" fill="#4a5560">先依据【是否有全年预算】判定是否适用预算</text>
+    <text x="584" y="601" font-size="12" fill="#4a5560">再联动读取预算填报对应年度已填数据</text>
+
+    <!-- 固定报表 → 驾驶舱（逻辑一致） -->
+    <path d="M740,638 V694" fill="none" stroke="#2e8b74" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#mData)"/>
+    <text x="752" y="672" font-size="11" fill="#2e8b74">指标筛选、展示逻辑保持一致</text>
+
+    <!-- ════ 第四层：管理驾驶舱展示 ════ -->
+    <rect x="250" y="700" width="500" height="150" rx="10" fill="#fff" stroke="#e3d9c6" stroke-width="1.5"/>
+    <path d="M250,710 q0,-10 10,-10 h480 q10,0 10,10 v24 h-500 z" fill="url(#gHdr)"/>
+    <text x="500" y="723" font-size="15" font-weight="bold" fill="#fff" text-anchor="middle">管理驾驶舱展示</text>
+    <text x="736" y="722" font-size="11" fill="#fff" opacity=".9" text-anchor="end">考核指标 / 高质量指标模块</text>
+    <g>
+      <rect x="290" y="744" width="150" height="28" rx="6" fill="#fdf6e8" stroke="#ecd9b8"/>
+      <text x="365" y="763" font-size="12.5" fill="#7a5207" text-anchor="middle">考核指标模块</text>
+      <rect x="560" y="744" width="150" height="28" rx="6" fill="#fdf6e8" stroke="#ecd9b8"/>
+      <text x="635" y="763" font-size="12.5" fill="#7a5207" text-anchor="middle">高质量指标模块</text>
+    </g>
+    <text x="290" y="800" font-size="12" fill="#4a5560">读取底表对应年度【是否考核指标】【是否高质量指标】字段</text>
+    <text x="290" y="820" font-size="12" fill="#4a5560">指标筛选、展示逻辑与固定报表考核 / 高质量指标报表保持一致</text>
+
+    <!-- 底表 → 驾驶舱（直接读取年度属性字段） -->
+    <path d="M240,100 H28 V780 H244" fill="none" stroke="#2e8b74" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#mData)"/>
+    <text transform="rotate(-90 14 440)" x="14" y="440" font-size="11" fill="#2e8b74" text-anchor="middle">直接读取底表年度属性字段</text>
+
+    <!-- ════ 图例 ════ -->
+    <line x1="330" y1="890" x2="386" y2="890" stroke="#b57207" stroke-width="1.8" marker-end="url(#mFlow)"/>
+    <text x="398" y="894" font-size="12" fill="#5d4a1f">业务流程主线</text>
+    <line x1="530" y1="890" x2="586" y2="890" stroke="#2e8b74" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#mData)"/>
+    <text x="598" y="894" font-size="12" fill="#5d4a1f">数据读取 / 联动</text>
+    <text x="700" y="894" font-size="11.5" fill="#a08455">＊属性字段均按年度维护</text>
+  </svg>
+  </div>
+
+  <div class="notes">
+    <h2>流程说明</h2>
+    <ol>
+      <li><b>指标底表</b>：作为底层基础数据表，按年度维护【是否考核指标】【是否高质量指标】【是否有全年预算】【是否有五年目标预算】四类属性字段。</li>
+      <li><b>指标台账管理</b>：基于指标底表开展线上指标维护工作，支持指标新增、指标变更、考核 / 高质量属性维护、全年 / 五年预算属性维护。</li>
+      <li><b>预算填报模块</b>：依据指标台账（指标底表）中【是否全年预算】字段，筛选出需要填报预算的指标清单供用户填报对应年度预算数据。</li>
+      <li><b>固定报表展示</b>：考核指标报表、高质量指标报表读取指标底表对应年度【是否考核指标】【是否高质量指标】字段控制报表指标展示范围；其中考核指标报表的全年预算值，先依据【是否有全年预算】判定该指标是否适用预算，再联动读取预算填报页面中该指标对应年度已填报的预算数据。</li>
+      <li><b>管理驾驶舱展示</b>：驾驶舱内考核指标、高质量指标模块，读取指标底表对应年度【是否考核指标】【是否高质量指标】字段，指标筛选、展示逻辑和固定报表考核 / 高质量指标报表保持一致。</li>
+    </ol>
+  </div>
+
+  <footer>指标数据应用流程图 · V1.0 · 2026-11-25</footer>
+</div>
+</body>
+</html>

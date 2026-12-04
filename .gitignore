@@ -4,3 +4,6 @@ bash.exe.stackdump
 node_modules/
 _shot_*.html
 _dom_dump.html
+
+.codepilot-uploads/
+~$*
