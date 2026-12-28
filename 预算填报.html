@@ -333,6 +333,18 @@ td.code{ font-family:Consolas,"Courier New",monospace; color:#b0791a; }
 #viewV2 .bud-table th.bud-val-col{width:300px; min-width:300px;}
 /* X-1年预算值 / 最新实际值 两列适当加宽（2026-11-05） */
 #viewV2 .bud-table th.bud-amt-col{width:150px; min-width:150px;}
+/* ===== 高质量发展视图紧凑布局（2026-12-26 需求：新增五年目标值列后尽量不横向滚动，且 % 提示语完整不截断）=====
+   列宽收紧合计约 1200px；两个填报列各 256px，输入框 240px/12px 字号可完整容纳「填写×100 后的数值(如：1.2%，填 1.2)」 */
+#viewV2 .bud-table.bud-hq-table th.bud-p-ord{width:72px; min-width:72px;}
+#viewV2 .bud-table.bud-hq-table th.bud-p-code{width:122px;}
+#viewV2 .bud-table.bud-hq-table th.bud-p-name{width:172px;}
+#viewV2 .bud-table.bud-hq-table th.bud-p-unit{width:58px;}
+#viewV2 .bud-table.bud-hq-table th.bud-amt-col{width:96px; min-width:96px;}
+#viewV2 .bud-table.bud-hq-table th.bud-p-date{width:92px;}
+#viewV2 .bud-table.bud-hq-table th.bud-val-col{width:256px; min-width:256px;}
+#viewV2 .bud-table.bud-hq-table th.bud-fiv-col{width:256px; min-width:256px;}
+#viewV2 .bud-table.bud-hq-table td.bud-must{width:256px; min-width:256px;}
+#viewV2 .bud-table.bud-hq-table .bud-input{width:240px; font-size:12px; padding:4px 6px;}
 #viewV2 .bud-table td.bud-must.ro{background:#fff; font-family:inherit;}
 /* 高质量发展免填行（2026-12-08）：末列置灰「无需填写年度预算值」，灰底灰字不加粗、无输入框 */
 #viewV2 .bud-table td.bud-na{background:#f3f4f6; text-align:center;}
@@ -366,6 +378,10 @@ td.code{ font-family:Consolas,"Courier New",monospace; color:#b0791a; }
 #viewV2 .bud-tab{appearance:none; border:none; background:transparent; font-family:inherit; font-size:14px; font-weight:600; color:#6b7280; padding:10px 24px; cursor:pointer; border-bottom:3px solid transparent; border-radius:6px 6px 0 0; transition:color .15s, border-color .15s, background .15s;}
 #viewV2 .bud-tab:hover{color:var(--c-accent); background:#fff8e6;}
 #viewV2 .bud-tab.active{color:var(--c-accent); border-bottom-color:var(--c-primary);}
+/* 列表上方「考核 / 高质量」快捷筛选页签（2026-12-25 需求）：橙字文字按钮，选中态加深+下划线 */
+#viewV2 .bud-tag-tabs{display:flex; gap:8px; margin-right:auto;}   /* 同组并入操作按钮行：左组=标签快捷筛选，右组=操作按钮 */
+#viewV2 .bud-tag-tab.active{background:var(--c-primary); color:#fff; border-color:var(--c-primary);}
+#viewV2 .bud-tag-tab.active:hover{background:#e6971a; color:#fff; border-color:#e6971a;}
 /* 五年规划表：5 个填报列并排，列与输入框收窄 */
 #viewV2 .bud-plan-table td.bud-must{width:125px; min-width:125px;}
 #viewV2 .bud-plan-table td.bud-must.bud-plan-merge{width:600px; min-width:600px;}
@@ -1072,8 +1088,8 @@ const BUD_BANK_HQ_ROWS = [
   { name:'公司有效客户数',       unit:'户' },
   { name:'对公发展盘+潜力盘投放占比', unit:'%' },
   { name:'科技金融余额',         unit:'亿元' },
-  { name:'基石客户',             unit:'户' },
-  { name:'代发客户数',           unit:'户' },
+  { name:'公司基石客户',         unit:'户' },
+  { name:'零售代发客户数',       unit:'户' },
   { name:'零售高净值客户数',     unit:'户' },
   { name:'对公新增风险管控额',   unit:'亿元' },
   { name:'个贷不良生成率',       unit:'%' },
@@ -1091,14 +1107,28 @@ const BUD_BANK_ASSESS_ROWS = [
   { name:'不良资产处置',           unit:'亿元' },
   { name:'新增有效授信客户数',     unit:'户' },
   { name:'科技企业客群余额净增',   unit:'亿元' },
-  { name:'基石客户净增',           unit:'户' },
+  { name:'公司基石客户净增',       unit:'户' },
   { name:'非存AUM月日均净增',      unit:'亿元' },
-  { name:'代发客户数净增',         unit:'户' },
+  { name:'零售代发客户数净增',     unit:'户' },
   { name:'代发客户AUM月日均净增',  unit:'亿元' },
   { name:'低成本存款年日均余额净增', unit:'亿元' },
   { name:'全行手续费及佣金净收入', unit:'亿元' }
 ];
-const budState = { year: 0, unit: 'bank', theme: '考核', caliber: '财务考核口径（横琴+渝康）', month: 0, orderMap: {}, colW: {}, vals: {}, editing: false, showErr: false, snap: null, mode: 'year', planYear: 2026 }; // colW: 列宽手动调整（2026-12-07 需求，key=mode|unit → 各列宽度px数组，会话内保持，刷新恢复默认）； year: 0=未设置，首次渲染按 budYearDefault 规则回落（10月及之前=当前年，之后=当前年+1）；枚举随指标标签联动（budYearOptions）； 排序号自定义顺序（2026-11-25 需求，unit → 指标原始名称数组；未列出的指标按默认加载顺序排在已排序项之后）；vals: '键|unit|指标名称' → 填报值（会话内暂存草稿；年度键=年份，规划键=R+区间起始年）；editing: 是否可填写；showErr: 提交校验未过红框提示；snap: 进入编辑时快照（取消回滚用）；theme: 指标标签（2026-11-25 由「指标主题（战略/风险）」改为「指标标签（考核/高质量发展）」；当前仅作查询条件展示，不参与列表过滤）；caliber: 指标口径（2026-11-25 新增，仅业务单元=华润资产时展示，默认 财务考核口径（横琴+渝康）；当前仅作查询条件展示，不参与列表过滤）；mode: 'year'=年度预算填报 / 'plan'=五年规划填报；planYear: 五年规划起始年度（2026 → 区间 2026—2030，填报该区间一个整体预算值）
+/* 华润银行·完成值填报专属清单（2026-12-27 需求，业务提供，共 9 项）：
+   完成值页签业务单元=华润银行时整体使用（不区分考核/高质量发展标签）；增删改直接调整本表；
+   「产融协同客户数」为新指标，单位按同系列指标推定「户」，如业务口径不同直接修改本行 */
+const BUD_BANK_DONE_ROWS = [
+  { name:'公司有效客户数',           unit:'%' },
+  { name:'对公发展盘+潜力盘投放占比', unit:'%' },
+  { name:'零售高净值客户数',         unit:'户' },
+  { name:'对公新增风险管控额',       unit:'亿元' },
+  { name:'产融协同低成本存款余额',   unit:'亿元' },
+  { name:'产融协同客户数',           unit:'户' },
+  { name:'净增产融协同客户数',       unit:'户' },
+  { name:'公司基石客户净增',         unit:'户' },
+  { name:'低成本存款年日均余额净增', unit:'亿元' }
+];
+const budState = { year: 0, unit: 'bank', theme: '考核@only', caliber: '财务考核口径（横琴+渝康）', month: 0, orderMap: {}, colW: {}, vals: {}, editing: false, showErr: false, snap: null, mode: 'year', planYear: 2026 }; // colW: 列宽手动调整（2026-12-07 需求，key=mode|unit → 各列宽度px数组，会话内保持，刷新恢复默认）； year: 0=未设置，首次渲染按 budYearDefault 规则回落（10月及之前=当前年，之后=当前年+1）；枚举随指标标签联动（budYearOptions）； 排序号自定义顺序（2026-11-25 需求，unit → 指标原始名称数组；未列出的指标按默认加载顺序排在已排序项之后）；vals: '键|unit|指标名称' → 填报值（会话内暂存草稿；年度键=年份，规划键=R+区间起始年）；editing: 是否可填写；showErr: 提交校验未过红框提示；snap: 进入编辑时快照（取消回滚用）；theme: 指标标签（2026-11-25 由「指标主题（战略/风险）」改为「指标标签（考核/高质量发展）」；当前仅作查询条件展示，不参与列表过滤）；caliber: 指标口径（2026-11-25 新增，仅业务单元=华润资产时展示，默认 财务考核口径（横琴+渝康）；当前仅作查询条件展示，不参与列表过滤）；mode: 'year'=年度预算填报 / 'plan'=五年规划填报；planYear: 五年规划起始年度（2026 → 区间 2026—2030，填报该区间一个整体预算值）
 
 const BUDGET_KEY = 'bud-fill';
 
@@ -1187,6 +1217,9 @@ function budFmtNum(v){
   return Number(s).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+/* 有效指标标签（2026-12-25）：@only 过滤选项与同名基础标签共享联动规则（清单/免填/月列白名单） */
+function budEffTheme(theme){ return String(theme||'').split('@')[0]; }
+function budMonthFilter(){ return budDone() || /@only$/.test(budState.theme); }   // 是否按指标属性标签过滤数据行（完成值页固定启用=考核视角，2026-12-26）
 function budIndicatorRows(unit){
   /* 华润银行指标清单替换（2026-12-23 需求，原型配置）：业务单元=华润银行时按指标标签整体替换名称与单位——
      高质量发展（年度/五年两页签，五年页签标签仅此一项）→ BUD_BANK_HQ_ROWS（14 项）；
@@ -1194,10 +1227,12 @@ function budIndicatorRows(unit){
      单位含 % 的行末两列（年预算值/月指标值）编辑态照常显示 ×100 提示词（按单位动态判定）；
      最新实际值/X-1 年预算值无历史来源显示 --；导入模板/导出/校验按「编号+名称」自动与当前清单一致 */
   if(unit === 'bank'){
-    const hq = budState.theme === '高质量发展';
-    const conf = hq
+    const hq = !budDone() && budEffTheme(budState.theme) === '高质量发展';
+    const conf = budDone()
+      ? { list: BUD_BANK_DONE_ROWS, code: 'BANKDN_', sheet: '完成值填报指标清单', tag: '完成值指标' }   /* 完成值页专属 9 项清单（2026-12-27） */
+      : (hq
       ? { list: BUD_BANK_HQ_ROWS, code: 'BANKHQ_', sheet: '高质量发展指标清单', tag: '高质量指标' }
-      : { list: BUD_BANK_ASSESS_ROWS, code: 'BANKKAO_', sheet: '考核指标清单', tag: '★' };
+      : { list: BUD_BANK_ASSESS_ROWS, code: 'BANKKAO_', sheet: '考核指标清单', tag: '★' });
     const out = conf.list.map((x, i)=>({
       sheet: conf.sheet,
       name: x.name, rawName: x.name, unit: x.unit, tag: conf.tag,
@@ -1245,9 +1280,15 @@ function budIndicatorRows(unit){
     });
     }
   });
+  /* @only 过滤查询（2026-12-25 需求）：选「考核」→ 仅指标属性标签含 ★ 的行；选「高质量发展」→ 仅含「高质量」的行
+     （双标签 ★|高质量指标 两个过滤视图均展示）；编号按过滤后的顺序生成 */
+  const effT = budDone() ? '考核' : budEffTheme(budState.theme);   // 完成值页固定考核视角（2026-12-26）
+  const list = budMonthFilter()
+    ? out.filter(it=> effT === '考核' ? it.tag.indexOf('★') >= 0 : it.tag.indexOf('高质量') >= 0)
+    : out;
   /* 指标标准编号：单元前缀 + 按加载顺序编号（原型演示；实际环境对接指标清单唯一标准编号） */
-  out.forEach((it, i)=>{ it.code = u.codePrefix + '_' + String(i + 1).padStart(8, '0'); });
-  return budApplyOrder(unit, out);
+  list.forEach((it, i)=>{ it.code = u.codePrefix + '_' + String(i + 1).padStart(8, '0'); });
+  return budApplyOrder(unit, list);
 }
 
 /* ===== 排序号（2026-11-25 需求）：指标行支持手工输入正整数排序与拖拽调序 =====
@@ -1342,50 +1383,60 @@ function renderBudgetPanel(){
 
   /* 指标标签下拉（2026-12-07 调整）：五年规划页签仅「高质量发展」（删除考核）；年度页签保持 考核/高质量发展。
      theme 状态两页签共用——切到规划页签时非法选中值（考核）自动回落「高质量发展」，切回年度页签可重新选考核 */
+  /* 指标标签下拉（2026-12-25 调整）：保持原两项「考核/高质量发展」不变；
+     快捷筛选改由列表上方「考核 / 高质量」页签承担（bud-tag-tab，选中=内部 theme 加 @only 后缀，
+     过滤与联动语义同前：@only 按指标属性标签真实过滤行、联动规则与同名基础标签一致）；
+     页签选中时下拉选中对应基础项；页签再次点击或切换下拉即恢复不过滤 */
   const THEME_OPTS = isPlan ? ['高质量发展'] : ['考核','高质量发展'];
-  if(THEME_OPTS.indexOf(budState.theme) < 0) budState.theme = THEME_OPTS[0];
-  const tOpts = THEME_OPTS.map(v => `<option value="${v}"${v===budState.theme?' selected':''}>${v}</option>`).join('');
+  if(THEME_OPTS.indexOf(budEffTheme(budState.theme)) < 0) budState.theme = THEME_OPTS[0];
+  if(isPlan && /@only$/.test(budState.theme)) budState.theme = budEffTheme(budState.theme);   // 五年页签不启用快捷筛选
+  const tOpts = THEME_OPTS.map(v => `<option value="${v}"${v===budEffTheme(budState.theme)?' selected':''}>${v}</option>`).join('');
 
   let html = `
     <div class="bud-tabs">
-      <button type="button" class="bud-tab${isPlan?'':' active'}" data-action="bud-mode-year">年度预算填报</button>
-      <button type="button" class="bud-tab${isPlan?' active':''}" data-action="bud-mode-plan">五年规划填报</button>
+      <button type="button" class="bud-tab${budState.mode==='year'?' active':''}" data-action="bud-mode-year">目标值填报</button>
+      <button type="button" class="bud-tab${budDone()?' active':''}" data-action="bud-mode-done">完成值填报</button>
     </div>
     <div class="bud-toolbar">
       <div class="bud-field"><span class="bud-field-label">业务单元</span>
         <select class="bud-select" id="budUnitSel"${editing?' disabled':''}>${uOpts}</select></div>
-      <div class="bud-field"><span class="bud-field-label">指标标签</span>
-        <select class="bud-select" id="budThemeSel"${editing?' disabled':''}>${tOpts}</select></div>
-      <div class="bud-field"><span class="bud-field-label">${isPlan?'规划截止年':'预算年度'}</span>
+      ${isPlan ? `<div class="bud-field"><span class="bud-field-label">指标标签</span>
+        <select class="bud-select" id="budThemeSel"${editing?' disabled':''}>${tOpts}</select></div>` : ''}
+      <div class="bud-field"><span class="bud-field-label">${isPlan?'规划截止年':(budDone()?'完成年度':'目标年度')}</span>
         <select class="bud-select" id="${isPlan?'budPlanSel':'budYearSel'}"${editing?' disabled':''}>${isPlan?pOpts:yOpts}</select></div>
       ${budShowMonthCol() ? `<div class="bud-field"><span class="bud-field-label">填报月份</span>
         <select class="bud-select" id="budMonthSel"${editing?' disabled':''}>${Array.from({length:12},(_,i)=>i+1).map(m=>`<option value="${m}"${m===budState.month?' selected':''}>${String(m).padStart(2,'0')}</option>`).join('')}</select></div>` : ''}
-      <div class="bud-mode${editing?' edit':''}">${editing?'✏️ 编辑中（可填写'+(isPlan?'五年规划预算值':'全年预算值')+'）':'👁 仅查看 · 点击「编辑」后可填写'}</div>
+      <div class="bud-mode${editing?' edit':''}">${editing?'✏️ 编辑中（可填写'+(isPlan?'五年规划预算值':(budDone()?'完成值':'年度目标值'))+'）':'👁 仅查看 · 点击「编辑」后可填写'}</div>
     </div>
     <div class="table-card">
     <div class="panel-actions bud-table-actions">
+        ${budState.mode === 'year' ? `
+        <span class="bud-tag-tabs">
+          <button type="button" class="btn bud-tag-tab${budState.theme==='考核@only'?' active':''}" data-action="bud-tag-kao" title="按指标属性标签筛选：仅显示考核指标">考核</button>
+          <button type="button" class="btn bud-tag-tab${budState.theme==='高质量发展@only'?' active':''}" data-action="bud-tag-hq" title="按指标属性标签筛选：仅显示高质量发展指标">高质量发展</button>
+        </span>` : ''}
         ${editing ? `
           <button class="btn" data-action="bud-cancel" type="button" title="放弃本次未保存修改">${IC.undo}取消</button>
           <button class="btn btn-ghost" data-action="bud-draft" type="button" title="暂存当前填写内容，稍后可继续编辑">${IC.save}暂存</button>
         ` : `
           <button class="btn" data-action="bud-edit" type="button">${IC.edit}编辑</button>
         `}
-        <button class="btn btn-primary" data-action="bud-submit" type="button" title="校验必填项后提交${isPlan?'五年规划预算值':'本年预算值'}">${IC.submit}提交</button>
+        <button class="btn btn-primary" data-action="bud-submit" type="button" title="校验必填项后提交${isPlan?'五年规划预算值':(budDone()?'完成值':'本年度'+budWord())}">${IC.submit}提交</button>
         <button class="btn btn-ghost" data-action="bud-import-open" type="button" title="先下载模板填写后上传，导入前自动校验表头与指标">${IC.up}导入</button>
         <button class="btn" data-action="bud-export" type="button" title="导出当前业务单元的填报表（含已填草稿）">${IC.down}导出</button>
     </div>
     <div class="table-wrap">
-    <table class="data-table bud-table${isPlan?' bud-plan-table':''}${editing?' bud-edit-mode':''}"><thead><tr>
-        <th class="bud-p-ord">${isPlan?'序号':`排序号<i class="bud-ord-help" aria-label="排序号说明">?<span class="bud-ord-pop">排序号：用来设置指标在固定报表、驾驶舱（考核、高质量发展）页面展示的先后顺序。</span></i>`}</th><th class="bud-p-code">指标标准编号</th><th class="bud-p-name">指标名称</th>
+    <table class="data-table bud-table${isPlan?' bud-plan-table':''}${budShowFiveCol()?' bud-hq-table':''}${editing?' bud-edit-mode':''}"><thead><tr>
+        ${budDone() ? `<th class="bud-p-ord">序号</th>` : `<th class="bud-p-ord">${isPlan?'序号':`排序号<i class="bud-ord-help" aria-label="排序号说明">?<span class="bud-ord-pop">排序号：用来设置指标在固定报表、驾驶舱（考核、高质量发展）页面展示的先后顺序。</span></i>`}</th>`}<th class="bud-p-code">指标标准编号</th><th class="bud-p-name">指标名称</th>
         ${isAssetCal ? '<th>指标口径</th>' : ''}
         <th class="bud-p-unit">指标单位</th>
         ${isPlan ? `<th class="bud-p-latest">最新实际值</th><th class="bud-p-date bud-req bud-hei">最新实际值日期</th>
         <th class="bud-req bud-range-col"><span class="bud-req-star">*</span>${planYears[4]}年预算值</th>`
-                 : `<th class="bud-amt-col">${lastY}年预算值</th><th class="bud-amt-col">最新实际值</th><th class="bud-req bud-hei">最新实际值日期</th>
-        <th class="bud-req bud-val-col"><span class="bud-req-star">*</span>${y}年预算值</th>${budShowMonthCol() ? `<th class="bud-req bud-val-col"><span class="bud-req-star">*</span>${budMonthColName()}</th>` : ''}`}
+                 : `${budDone() ? '' : `<th class="bud-amt-col">${lastY}年预算值</th><th class="bud-amt-col">最新实际值</th><th class="bud-req bud-hei">最新实际值日期</th>`}
+        ${budDone() ? '' : `<th class="bud-req bud-val-col"><span class="bud-req-star">*</span>${y}年${budWord()}</th>`}${budShowFiveCol() ? `<th class="bud-req bud-fiv-col"><span class="bud-req-star">*</span>${budFiveColName()}</th>` : ''}${budShowMonthCol() ? (budDone() ? `<th class="bud-amt-col">${budPrevMonthColName()}</th>` : '') + `<th class="bud-req bud-val-col"><span class="bud-req-star">*</span>${budMonthColName()}</th>` : ''}`}
       </tr></thead>`;
 
-  const totalCols = (isPlan ? 7 : 8) + (isAsset ? 1 : 0) + (budShowMonthCol() ? 1 : 0);   // 华润资产：口径列 +1；华润银行年度：月指标值列 +1
+  const totalCols = (isPlan ? 7 : 8) + (isAsset ? 1 : 0) + (budShowMonthCol() ? (budDone() ? 2 : 1) : 0) + (budShowFiveCol() ? 1 : 0) - (budDone() ? 4 : 0);   // 资产口径+1；完成值列+1；高质量五年列+1；完成值删年度完成值/X-1预算/最新实际/日期四列−4
   if(!rows.length){
     /* 空态提示按页签区分：年度看全年预算相关字段，五年看高质量/五年目标预算字段（12-08） */
     const emptyTip = isPlan
@@ -1403,17 +1454,28 @@ function renderBudgetPanel(){
       const isPct = String(it.unit).trim()==='%';
       let cells;
       let monthCell = '';
+      let prevMonthCell = '';
+      if(budShowMonthCol() && budDone()){
+        /* 上月完成值（2026-12-27）：只读自动带出 DM{上月} 草稿值，非必填无红框；无草稿时显示按指标派生的演示值 */
+        const pv = budState.vals[budPrevMonthKey() + '|' + budState.unit + '|' + it.rawName] || '';
+        prevMonthCell = `<td class="value bud-num" title="上月完成值（自动带出）">${pv !== '' ? budFmtNum(pv) : budPrevMonthDemo(it)}</td>`;
+      }
+      let fiveCell = '';
+      if(budShowFiveCol()){
+        /* 五年目标值列（2026-12-26 高质量发展；同日调整必填）：必填红框校验；% 单位编辑态显示 ×100 提示 */
+        const fk = budFiveKey() + '|' + budState.unit + '|' + it.rawName;
+        const fv = budState.vals[fk] || '';
+        const ferr = !!budState.showErr && fv === '';
+        const fph = editing ? (isPct ? '填写×100 后的数值(如：1.2%，填 1.2)' : '') : '';
+        fiveCell = `<td class="bud-must bud-num${editing?'':' ro'}" style="text-align:center;"><div class="bud-input-wrap"><input class="bud-input${fv ? ' filled' : ''}${editing?'':' ro'}${ferr?' bud-err':''}" data-budkey="${escHtml(fk)}" value="${escHtml(editing ? fv : budFmtNum(fv))}" placeholder="${fph}" inputmode="decimal" ${editing?'':'readonly tabindex="-1"'} aria-label="${escHtml(it.name)} ${budFiveColName()}">${ferr?'<div class="bud-err-tip">请输入五年目标值</div>':''}</div></td>`;
+      }
       if(budShowMonthCol()){
-        if(budIsNaMonth(it)){
-          /* 考核标签月列免填（2026-12-23）：非白名单指标不渲染输入框，置灰「无需填写指标值」（不加粗） */
-          monthCell = `<td class="bud-na"><span class="bud-na-txt">无需填写指标值</span></td>`;
-        } else {
+        /* 完成值列（2026-12-27）：全部指标必填（原白名单置灰已下线）；非%单位编辑态提示必填 */
         const mk = budMonthKey() + '|' + budState.unit + '|' + it.rawName;
         const mv = budState.vals[mk] || '';
         const merr = !!budState.showErr && mv === '';
-        const mph = editing ? (isPct ? '填写×100 后的数值(如：1.2%，填 1.2)' : '') : '';
-        monthCell = `<td class="bud-must bud-num${editing?'':' ro'}"><div class="bud-input-wrap"><input class="bud-input${mv ? ' filled' : ''}${editing?'':' ro'}${merr?' bud-err':''}" data-budkey="${escHtml(mk)}" value="${escHtml(editing ? mv : budFmtNum(mv))}" placeholder="${mph}" inputmode="decimal" ${editing?'':'readonly tabindex="-1"'} aria-label="${escHtml(it.name)} ${budMonthColName()}">${merr?'<div class="bud-err-tip">请输入指标值</div>':''}</div></td>`;
-        }
+        const mph = editing ? (isPct ? '填写×100 后的数值(如：1.2%，填 1.2)' : '必填') : '';
+        monthCell = `<td class="bud-must bud-num${editing?'':' ro'}"><div class="bud-input-wrap"><input class="bud-input${mv ? ' filled' : ''}${editing?'':' ro'}${merr?' bud-err':''}" data-budkey="${escHtml(mk)}" value="${escHtml(editing ? mv : budFmtNum(mv))}" placeholder="${mph}" inputmode="decimal" ${editing?'':'readonly tabindex="-1"'} aria-label="${escHtml(it.name)} ${budMonthColName()}">${merr?'<div class="bud-err-tip">请输入完成值</div>':''}</div></td>`;
       }
       if(isPlan){
         const dk = budPlanRangeKey() + '|' + budState.unit + '|' + it.rawName;
@@ -1421,19 +1483,22 @@ function renderBudgetPanel(){
         const err = !!budState.showErr && v === '';
         const ph = editing ? (isPct ? '填写×100 后的数值(如：1.2%，填 1.2)' : '') : '';   // 2026-12-07：非%单位输入框不加提示
         cells = `<td class="bud-must bud-plan-merge${editing?'':' ro'}"><div class="bud-input-wrap"><input class="bud-input${v ? ' filled' : ''}${editing?'':' ro'}${err?' bud-err':''}" data-budkey="${escHtml(dk)}" value="${escHtml(editing ? v : budFmtNum(v))}" placeholder="${ph}" inputmode="decimal" ${editing?'':'readonly tabindex="-1"'} aria-label="${escHtml(it.name)} ${planYears[0]}—${planYears[4]}年预算值">${err?'<div class="bud-err-tip">请输入预算值</div>':''}</div></td>`;
+      } else if(budDone()){
+        /* 完成值填报页签（2026-12-27）：删除「X年完成值」列，不渲染年度 td——唯一可填列为月指标值列（华润银行） */
+        cells = '';
       } else if(budIsNaYear(it)){
-        /* 高质量发展免填（2026-12-08）：免填名单指标不渲染输入框，置灰「无需填写年度预算值」（不加粗）；排序/拖拽/展示不受影响 */
-        cells = `<td class="bud-na"><span class="bud-na-txt">无需填写年度预算值</span></td>`;
+        /* 高质量发展免填（2026-12-08）：免填名单指标不渲染输入框，置灰免填文案（完成值页=无需填写年度完成值）；排序/拖拽/展示不受影响 */
+        cells = `<td class="bud-na"><span class="bud-na-txt">${budNaYearText()}</span></td>`;
       } else {
-        const dk = budState.year + '|' + budState.unit + '|' + it.rawName;
+        const dk = budYearKey() + '|' + budState.unit + '|' + it.rawName;
         const v = budState.vals[dk] || '';
         const err = !!budState.showErr && v === '';
         const ph = editing ? (isPct ? '填写×100 后的数值(如：1.2%，填 1.2)' : '') : '';   // 2026-12-07：非%单位输入框不加提示
-        cells = `<td class="bud-must bud-num${editing?'':' ro'}"><div class="bud-input-wrap"><input class="bud-input${v ? ' filled' : ''}${editing?'':' ro'}${err?' bud-err':''}" data-budkey="${escHtml(dk)}" value="${escHtml(editing ? v : budFmtNum(v))}" placeholder="${ph}" inputmode="decimal" ${editing?'':'readonly tabindex="-1"'} aria-label="${escHtml(it.name)} ${budState.year} 年预算值">${err?'<div class="bud-err-tip">请输入预算值</div>':''}</div></td>`;
+        cells = `<td class="bud-must bud-num${editing?'':' ro'}"><div class="bud-input-wrap"><input class="bud-input${v ? ' filled' : ''}${editing?'':' ro'}${err?' bud-err':''}" data-budkey="${escHtml(dk)}" value="${escHtml(editing ? v : budFmtNum(v))}" placeholder="${ph}" inputmode="decimal" ${editing?'':'readonly tabindex="-1"'} aria-label="${escHtml(it.name)} ${budState.year} 年${budWord()}">${err?'<div class="bud-err-tip">请输入'+budWord()+'</div>':''}</div></td>`;
       }
-      html += `<tr${isPlan?'':' data-ordname="' + escHtml(it.rawName) + '"'}>
-        ${isPlan
-          /* 五年规划页签（2026-12-07 调整）：仅「序号」静态展示 1..N，不支持手动排序（无手柄/无输入框） */
+      html += `<tr${isPlan||budDone()?'':' data-ordname="' + escHtml(it.rawName) + '"'}>
+        ${(isPlan||budDone())
+          /* 五年规划/完成值页签：仅「序号」静态展示 1..N，不支持手动排序（无手柄/无输入框） */
           ? `<td class="bud-ord-cell"><span class="bud-ord-static">${ordIdx+1}</span></td>`
           : `<td class="bud-ord-cell"><span class="bud-drag-handle" title="${editing?'按住拖动调整顺序':'排序号（点「编辑」后可调整）'}"${editing?' draggable="true"':''}>⠿</span><input type="text" class="bud-ord-input${editing?'':' ro'}" value="${ordIdx+1}" inputmode="numeric" maxlength="6" data-ordname="${escHtml(it.rawName)}" aria-label="排序号" ${editing?'':'readonly tabindex="-1"'}></td>`}
         <td class="bud-code"><span class="bud-auto">${it.code}</span></td>
@@ -1442,9 +1507,10 @@ function renderBudgetPanel(){
         <td class="value">${escHtml(it.unit)}</td>
         ${isPlan ? `<td class="value bud-num">${latest}</td>
         <td class="value">${latestDate}</td>${cells}`
+                 : budDone() ? `${prevMonthCell}${monthCell}`
                  : `<td class="value bud-num">${prevBud}</td>
         <td class="value bud-num">${latest}</td>
-        <td class="value">${latestDate}</td>${cells}${monthCell}`}
+        <td class="value">${latestDate}</td>${cells}${fiveCell}${monthCell}`}
       </tr>`;
     });
   }
@@ -1452,7 +1518,8 @@ function renderBudgetPanel(){
     </div></div>
     <div class="bud-note">
       ${isPlan ? `<p><b>填报说明：</b>各业务单元负责人负责填报所属业务单元预算指标未来 <b>五年规划期（${planYears[0]}—${planYears[4]}）的整体预算值</b>（标 <span class="bud-note-star">*</span> 列为必填项），每个指标填写一个规划期值即可；最新实际值由系统自动加载（有数据时展示）。</p>`
-               : `<p><b>填报说明：</b>各业务单元负责人负责填报所属业务单元预算指标的 <b>X年全年预算值</b>（标 <span class="bud-note-star">*</span> 列为必填项）；X-1 年预算值、最新实际值由系统自动加载（有数据时展示）。</p>`}
+: budDone() ? `<p><b>填报说明：</b>各业务单元负责人负责填报所属业务单元预算指标的 <b>YYYYMM完成值</b>（标 <span class="bud-note-star">*</span> 列为必填项，YYYYMM=完成年度+填报月份）；前一月份 YYYYMM完成值列由系统自动带出上月已填值（非必填，无需填写）。</p>`
+               : `<p><b>填报说明：</b>各业务单元负责人负责填报所属业务单元预算指标的 <b>X年${budWord()}</b>（标 <span class="bud-note-star">*</span> 列为必填项）；X-1 年预算值、最新实际值由系统自动加载（有数据时展示）。</p>`}
       ${isPlan ? `<p><b>注：</b>若存在需填报全年预算的指标，但未在本页面展示，请先联系开发人员，在指标标准库中将该指标的【高质量发展指标】、【是否有五年目标预算】字段维护对应年份。</p>`
                : `<p><b>注：</b>若存在需填报全年预算的指标，但未在本页面展示，请先联系开发人员，在指标标准库中将该指标的【年度考核指标】或【高质量发展指标】、【是否有年度预算】字段维护对应年份。</p>`}
     </div>`;
@@ -1474,7 +1541,7 @@ function budAttachColResize(panel){
   if(!table || !table.querySelector('tbody')) return;
   const ths = Array.prototype.slice.call(table.querySelectorAll('thead th'));
   if(!ths.length) return;
-  const key = budState.mode + '|' + budState.unit;
+  const key = budState.mode + '|' + budState.unit + '|' + budState.theme;   // 含标签维度（2026-12-26）：年度高质量多一列五年目标值，列数不同需各自记忆列宽
   /* 拖宽任一列后表格总宽（列 minWidth 之和）可能超过容器：抬升 table.style.minWidth 触发横向滚动而非压缩列 */
   const syncTableMin = ()=>{
     const sum = ths.reduce((a,t)=>a+(parseFloat(t.style.minWidth)||0),0);
@@ -1575,7 +1642,7 @@ function budgetSubmit(){
   const missing = rows.filter(it => {
     const naY = budIsNaYear(it), naM = budIsNaMonth(it);
     return keys.some(k => {
-      const isM = String(k).charAt(0) === 'M';
+      const isM = budIsMKey(k);
       if(isM ? naM : naY) return false;
       return (budState.vals[k + '|' + budState.unit + '|' + it.rawName] || '') === '';
     });
@@ -1585,7 +1652,7 @@ function budgetSubmit(){
     budState.editing = true;   // 校验未过 → 进入编辑态，红框可直接补填
     if(!budState.snap) budState.snap = Object.assign({}, budState.vals);
     renderBudgetPanel();
-    showToast(`提交失败：还有 ${missing.length} 项${isPlan?'『五年规划预算值』':(budShowMonthCol() ? '「*' + budState.year + '年预算值」/「*' + budMonthColName() + '」' : '「*' + budState.year + '年预算值」')}未填报（必填）`);
+    showToast(`提交失败：还有 ${missing.length} 项${isPlan?'『五年规划预算值』':keys.map(k=>'「*'+budValLabel(k)+budValWord(k)+'」').join('与')}未填报（必填）`);
     return;
   }
   budState.showErr = false;
@@ -1593,7 +1660,8 @@ function budgetSubmit(){
   budState.snap = null;
   renderBudgetPanel();
   if(isPlan) showToast('提交成功：' + rows.length + ' 项 『五年规划预算值』已上报');
-  else showToast('提交成功：' + rows.length + ' 项 ' + budState.year + '年预算值' + (budShowMonthCol() ? '、' + budMonthColName() : '') + '已上报');
+  else if(budDone()) showToast('提交成功：' + rows.length + ' 项 ' + budMonthColName() + '已上报');
+  else showToast('提交成功：' + rows.length + ' 项 ' + budState.year + '年' + budWord() + (budShowMonthCol() ? '、' + budMonthColName() : '') + (budShowFiveCol() ? '、' + budFiveColName() : '') + '已上报');
 }
 
 function loadSheetJS(){
@@ -1632,21 +1700,58 @@ function parseCsv(text){
    模板列 = 页面列去掉排序号（年度 7 列 / 规划 6 列；2026-12-07 两页签+华润资产均含「指标口径」列 → 各 +1），预填页面全部数据行（按页面当前顺序），用户填写最后一列预算值；
    校验：① 表头与当前所选年度/业务单元的模板一致；② 指标编号+指标名称组合存在于当前页面；③ 预算值数值格式与必填。
    导入顺序（2026-12-07 调整）：模板无排序号列，导入成功后按数据行（指标名称）在模板中的先后顺序重排页面并自动编号 1..N。 */
-/* ===== 双页签模式（2026-11-17）：mode='year' 年度预算填报（单列 *X年预算值）；mode='plan' 五年规划填报（单列 *Y—Y+4年预算值，每个指标填一个规划期整体值，存储键 R+起始年） =====
-   两个页签共用 vals 草稿存储（键 '键|单元|指标名称'）；年度键=年份数字，规划键=R+区间起始年 */
+/* ===== 三页签模式（2026-11-17 双页签；2026-12-25 新增完成值填报）：
+   mode='year' 年度预算填报（*X年预算值）；mode='plan' 五年规划填报（*截止年预算值，存储键 R+起始年）；
+   mode='done' 完成值填报（页面/交互完全复制年度页签，仅术语「预算值→完成值」；
+   存储键加 D 前缀与年度页签隔离草稿：年 D+年份、月 DM+年份-月份；附件文件名独立「指标完成值填报…」） =====
+   三个页签共用 vals 草稿存储（键 '键|单元|指标名称'） */
 function budPlanYears(){ const s = budState.planYear; return [s, s+1, s+2, s+3, s+4]; }
 function budPlanRangeKey(){ return 'R' + budState.planYear; }   // 五年规划：每个区间一个整体值（存储键前缀 R）
-/* ===== 填报月份（2026-12-23 需求）：仅【年度预算填报】且业务单元=华润银行 =====
-   工具条「预算年度」后显示「填报月份」下拉（1—12 月，默认当前月的前一月）；
-   列表/模板/导出/错误附件在「*X年预算值」后追加「*X月指标值」必填列；
-   月值按 年份+月份 独立存草稿（键 M{年}-{月}），切月/切年互不串值 */
-function budShowMonthCol(){ return budState.mode === 'year' && budState.unit === 'bank'; }
+/* 完成值填报（2026-12-25）：术语层——done 页「预算值」显示为「完成值」 */
+/* 术语层（2026-12-25 调整）：年度页签主列=目标值（查询条件「目标年度」）；完成值页=完成值；五年=预算值 */
+function budDone(){ return budState.mode === 'done'; }
+function budWord(){ return budDone() ? '完成值' : (budState.mode === 'year' ? '年度目标值' : '预算值'); }   // 2026-12-26：年度页签考核/高质量发展统一=年度目标值
+function budNaYearText(){ return budState.mode === 'plan' ? '无需填写年度预算值' : (budState.mode === 'done' ? '无需填写年度完成值' : '无需填写' + budWord()); }   // 2026-12-28 修复：年度页 budWord 已含「年度」前缀，避免拼接出「年度年度目标值」
+/* ===== 填报月份（2026-12-23 需求；2026-12-25 调整：仅【完成值填报】且业务单元=华润银行）=====
+   年度预算填报页签已删除「填报月份」查询条件与「*YYYYMM指标值」列；
+   完成值页工具条「完成年度」后显示「填报月份」下拉（1—12 月，默认当前月的前一月）；
+   列表/模板/导出/错误附件在「*X年完成值」后追加「*X月指标值」必填列；
+   月值按 年份+月份 独立存草稿（键 DM{年}-{月}），切月/切年互不串值 */
+function budShowMonthCol(){ return budState.mode === 'done'; }   // 完成值页所有业务单元均显示完成值列（2026-12-27 调整，原仅华润银行）
 function budMonthDefault(){ const m = new Date().getMonth(); return m === 0 ? 12 : m; }   // 当前月的前一月（12月→11；1月→12）
-function budMonthKey(){ return 'M' + budState.year + '-' + budState.month; }
-function budMonthColName(){ return budState.year + String(budState.month).padStart(2,'0') + '指标值'; }   // 月列显示名（2026-12-23 规范）：预算年度+两位月份+指标值，如 202611指标值
-function budValKeys(){ return budState.mode === 'plan' ? [budPlanRangeKey()] : (budShowMonthCol() ? [budState.year, budMonthKey()] : [budState.year]); }   // 可填列存储键（年度=年份；华润银行年度=年份+月份；规划=区间键）
-function budValWord(k){ return String(k).charAt(0)==='M' ? '指标值' : '预算值'; }   // 月列表头词为「指标值」，年/区间列为「预算值」
-function budValLabel(k){ return String(k).charAt(0)==='R' ? (budPlanYears()[4] + '年') : (String(k).charAt(0)==='M' ? (String(k).slice(1).split('-')[0] + String(k).slice(String(k).indexOf('-')+1).padStart(2,'0')) : (k + '年')); }   // 五年规划值标签随规划年度下拉显示截止年（如 2030年）；月列标签=年度+两位月份（如 202611，与 budValWord 拼成 202611指标值）
+function budMonthKey(){ return (budDone()?'DM':'M') + budState.year + '-' + budState.month; }
+function budMonthColName(){ return budState.year + String(budState.month).padStart(2,'0') + (budDone() ? '完成值' : '指标值'); }   // 完成值页=X完成值（如 202611完成值，2026-12-27）；其他=X指标值
+/* 上月完成值自动带出列（2026-12-27 需求，仅完成值页）：在「{年+月}完成值」前加「{年+月-1}完成值」列，
+   非必填只读，值自动取上一月份的完成值草稿（1月上溯上年12月）；不进导入模板/导出/校验 */
+function budPrevMonthOf(y, m){ return m === 1 ? [y - 1, 12] : [y, m - 1]; }
+function budPrevMonthKey(){ const p = budPrevMonthOf(budState.year, budState.month); return 'DM' + p[0] + '-' + p[1]; }
+function budPrevMonthColName(){ const p = budPrevMonthOf(budState.year, budState.month); return p[0] + String(p[1]).padStart(2, '0') + '完成值'; }
+/* 上月完成值演示数据（原型）：无上月草稿时按指标名哈希派生稳定值（同一指标任何时刻显示一致、切月不变），
+   量级按单位匹配：%→0.50~3.49、户→200~4999、亿/万元→1~91、其他→10~909。接入真实历史数据后本函数自动失效（草稿优先） */
+function budPrevMonthDemo(it){
+  const s = String(it.rawName == null ? '' : it.rawName); let h = 0;
+  for(let c = 0; c < s.length; c++) h = (h * 31 + s.charCodeAt(c)) >>> 0;
+  const u = String(it.unit == null ? '' : it.unit).trim();
+  if(u === '%') return ((h % 300) / 100 + 0.5).toFixed(2);
+  if(u === '户') return (200 + (h % 4800)).toLocaleString('en-US');
+  if(u === '亿元' || u === '万元') return ((h % 9000) / 100 + 1).toFixed(2);
+  return String((h % 900) + 10);
+}
+function budYearKey(){ return budDone() ? 'D' + budState.year : budState.year; }   // 年度主列存储键（完成值页 D 前缀与年度页签隔离草稿）
+function budIsMKey(k){ const s=String(k); return s.charAt(0)==='M' || s.slice(0,2)==='DM'; }   // 是否月指标值列存储键（M / DM 前缀）
+/* ===== 五年目标值列（2026-12-26 需求）：年度页签+高质量发展 时，「X年年度目标值」后追加「Y年五年目标值」列 =====
+   Y=目标年度所在五年规划期截止年：2026~2030→2030；2031~2035→2035（通式 ceil((年-2025)/5)*5+2025）；
+   可填非必填（列名无红*），存储键 F+截止年（同规划期各年度共享一个值） */
+function budIsHq(){ return budEffTheme(budState.theme) === '高质量发展'; }
+function budShowFiveCol(){ return budState.mode === 'year' && budIsHq(); }
+function budFiveEndYear(){ return Math.ceil(Math.max(1, budState.year - 2025) / 5) * 5 + 2025; }
+function budFiveColName(){ return budFiveEndYear() + '年五年目标值'; }
+function budFiveKey(){ return 'F' + budFiveEndYear(); }
+function budIsFKey(k){ return String(k).charAt(0) === 'F'; }
+function budValKeys(){ if(budState.mode === 'plan') return [budPlanRangeKey()]; if(budDone()) return budShowMonthCol() ? [budMonthKey()] : [];   // 完成值页删年度完成值列（2026-12-27）：唯一可填列=月指标值（仅华润银行）
+  const ks = [budYearKey()]; if(budShowMonthCol()) ks.push(budMonthKey()); if(budShowFiveCol()) ks.push(budFiveKey()); return ks; }   // 可填列存储键（年度=年份；年度高质量加五年键F；规划=区间键）
+function budValWord(k){ const s=String(k); return s.charAt(0)==='M'||s.slice(0,2)==='DM' ? (budDone() ? '完成值' : '指标值') : (s.charAt(0)==='F' ? '五年目标值' : budWord()); }   // 月列=完成值页「完成值」/其他「指标值」；五年列=五年目标值；年/区间列按页签术语
+function budValLabel(k){ let s=String(k); if(s.charAt(0)==='R') return budPlanYears()[4] + '年'; if(s.charAt(0)==='F') return s.slice(1) + '年'; if(s.slice(0,2)==='DM') s='M'+s.slice(2); if(s.charAt(0)==='D') s=s.slice(1); if(s.charAt(0)==='M') return s.slice(1).split('-')[0] + String(s.slice(s.indexOf('-')+1)).padStart(2,'0'); return s + '年'; }   // 键→标签：规划/五年=截止年（2030年）；月=年度+两位月（如 202611）；年=D 前缀自动剥离
 /* 高质量发展免填名单（2026-12-08 需求，原型配置）：【年度预算填报】且指标标签=高质量发展时，
    名单内指标（如 营业收入）的年度预算值不适用——末列置灰「无需填写年度预算值」、提交必填校验跳过、模板预填「无需填写年度预算值」；
    名单按业务单元维护（key=unit），值为指标名称数组（与指标标准库名称一致，命中即免填）；
@@ -1658,28 +1763,17 @@ const BUD_NA_HQ = {
   trust: [], ins: [], lease: []
 };
 function budIsNaYear(it){
-  if(budState.mode !== 'year' || budState.theme !== '高质量发展' || !it) return false;
+  if(budState.mode !== 'year' || budEffTheme(budState.theme) !== '高质量发展' || !it) return false;   // 年度预算填报专属（2026-12-26：完成值页年度完成值不受免填规则影响）
   /* 2026-12-24 需求：高质量发展标签下预算年度=2026 时，任何业务单元的全部指标均免填年度预算值
      （末列置灰「无需填写年度预算值」）；2027 年及以后按名单规则 */
   if(budState.year === 2026) return true;
   const list = BUD_NA_HQ[budState.unit] || [];
   return list.indexOf(String(it.rawName == null ? '' : it.rawName).trim()) >= 0;
 }
-/* 月指标值列白名单（2026-12-23 需求）：年度页签+华润银行时，仅名单内指标的「*YYYYMM指标值」列需要填写，
-   其余指标月列置灰「无需填写指标值」（不参与必填/导入/草稿）。名单按指标标签维护：
-   考核 → 新增有效授信客户数；高质量发展 → 6 项名单（其余 8 项置灰）；
-   名单外标签/其他业务单元不受限。增删改直接调整本表 */
-const BUD_MONTH_KEEP_BANK = {
-  '考核':        ['新增有效授信客户数','基石客户净增','低成本存款年日均余额净增'],
-  '高质量发展': ['公司有效客户数','对公发展盘+潜力盘投放占比','零售高净值客户数','对公新增风险管控额','产融协同低成本存款余额','净增产融协同客户数']
-};
-function budIsNaMonth(it){
-  if(budState.mode !== 'year' || budState.unit !== 'bank' || !it) return false;
-  const keep = BUD_MONTH_KEEP_BANK[budState.theme];
-  if(!keep) return false;   // 标签无白名单配置 → 月列全部照常填写
-  return keep.indexOf(String(it.rawName == null ? '' : it.rawName).trim()) < 0;
-}
-function budValStartIdx(){ return (budState.unit === 'asset' ? 1 : 0) + (budState.mode === 'plan' ? 5 : 6); }   // 模板第一个可填列索引：资产含指标口径列 +1（五年资产6/其他5；年度资产7/其他6）
+/* 月列免填白名单已下线（2026-12-27 需求）：完成值填报页所有指标均需填写完成值，不再置灰「无需填写指标值」；
+   原考核名单（新增有效授信客户数/公司基石客户净增/低成本存款年日均余额净增 3 项）一并移除 */
+function budIsNaMonth(it){ return false; }
+function budValStartIdx(){ return (budState.unit === 'asset' ? 1 : 0) + (budState.mode === 'plan' ? 5 : (budState.mode === 'done' ? 3 : 6)); }   // 模板第一个可填列索引：资产含指标口径列 +1（五年资产6/其他5；年度资产7/其他6；完成值删X-1/最新/日期三列后资产4/其他3）
 /* 模板/导出表头（2026-12-07 调整）：删除「排序号」列——排序号仅页面展示与调序用；
    两页签+华润资产：指标名称后均含「指标口径」列（与页面一致）；导入按模板数据行（指标名称）先后顺序重排页面并自动编号 1..N */
 function budTplHeaders(){
@@ -1690,7 +1784,10 @@ function budTplHeaders(){
   const y = budState.year;
   const calCol = budState.unit === 'asset' ? ['指标口径'] : [];   // 2026-12-07：年度+华润资产增指标口径列（名称后）
   const monCol = budShowMonthCol() ? ['*' + budMonthColName()] : [];   // 2026-12-23：年度+华润银行追加填报月份列（末列；列名=年度+两位月+指标值，如 *202611指标值）
-  return ['指标标准编号','指标名称', ...calCol,'指标单位', (y-1) + '年预算值','最新实际值','最新实际值日期', '*' + y + '年预算值', ...monCol];
+  const fiveCol = budShowFiveCol() ? ['*' + budFiveColName()] : [];   // 2026-12-26：年度+高质量五年目标值列（必填带*，如 *2030年五年目标值）
+  const mainCol = budDone() ? [] : ['*' + y + '年' + budWord()];   // 完成值页删「X年完成值」列（2026-12-27）
+  if(budDone()) return ['指标标准编号','指标名称', ...calCol,'指标单位', ...monCol];   // 完成值页模板删 X-1预算值/最新实际值/最新实际值日期三列（2026-12-27）
+  return ['指标标准编号','指标名称', ...calCol,'指标单位', (y-1) + '年预算值','最新实际值','最新实际值日期', ...mainCol, ...fiveCol, ...monCol];
 }
 function budTplAoa(){
   const latestDate = budLatestDate();
@@ -1705,20 +1802,18 @@ function budTplAoa(){
     if(hasCal){ cells[c++] = it.caliber || ''; }
     cells[c++] = it.unit;
     if(budState.mode === 'plan'){ cells[c++] = it.latest || ''; cells[c] = latestDate; }
+    else if(budDone()){
+      /* 完成值页模板（2026-12-27）：删 X-1预算值/最新实际值/最新实际值日期三列，紧随单位列即完成值列（由下方 keys 回填） */
+    }
     else {
       cells[c++] = (it.budget && it.budget !== '-') ? it.budget : ''; cells[c++] = it.latest || ''; cells[c] = latestDate;
       /* 高质量发展免填（2026-12-08）：年度预算值列预填「无需填写年度预算值」（保留行以维护顺序；导入校验对应跳过），
-         并跳过该列草稿回填（避免空草稿把预填文字覆盖回空）；
-         考核标签月列免填（2026-12-23 华润银行）：非白名单指标月列预填「无需填写指标值」，同理跳过其草稿回填 */
-      if(budIsNaYear(it)) cells[vStart] = '无需填写年度预算值';
-      if(budIsNaMonth(it)){
-        const mi = keys.findIndex(k => String(k).charAt(0) === 'M');
-        if(mi >= 0) cells[vStart + mi] = '无需填写指标值';
-      }
+         并跳过该列草稿回填（避免空草稿把预填文字覆盖回空）；月/完成值列不受影响（2026-12-27 白名单已下线） */
+      if(budIsNaYear(it)) cells[vStart] = budNaYearText();
     }
     keys.forEach((k,i)=>{
-      const isM = String(k).charAt(0) === 'M';
-      if(isM ? budIsNaMonth(it) : budIsNaYear(it)) return;   // 免填行对应列跳过草稿回填（保住预填文字）
+      const isM = budIsMKey(k);
+      if(!isM && !budIsFKey(k) && budIsNaYear(it)) return;   // 仅年度预算值列在免填行跳过草稿回填（保住预填文字）；月/五年/完成值列一律照常（2026-12-27）
       cells[vStart + i] = budState.vals[k + '|' + budState.unit + '|' + it.rawName] || '';
     });
     aoa.push(cells);
@@ -1733,16 +1828,20 @@ function budNormalizeHead(s){ return String(s==null?'':s).replace(/[*＊\s]/g,''
    errCol=true 时为错误附件（末列追加「错误说明」宽列，cols 仍为数据列数） */
 function budStyleCfg(errCol){
   const isPlan = budState.mode === 'plan', isAsset = budState.unit === 'asset';
-  const hasMon = budShowMonthCol();   // 2026-12-23：华润银行年度追加「*X月指标值」列（末列、填报列）
+  const hasMon = budShowMonthCol();   // 2026-12-23：完成值+华润银行追加「*X月指标值」列（末列、填报列）
+  const hasFive = budShowFiveCol();   // 2026-12-26：年度+高质量发展追加「Y年五年目标值」列（填报列、非必填）
   let widths = isPlan
     ? (isAsset ? [20,30,22,8,12,14,22] : [20,30,8,12,14,22])
-    : (isAsset ? [20,30,22,8,14,12,14,16] : [20,30,8,14,12,14,16]);
+    : (budDone()
+        ? (isAsset ? [20,30,22,8] : [20,30,8])   // 完成值页删「X年完成值/X-1预算值/最新实际值/日期」列（2026-12-27），完成值列由下方 hasMon 追加
+        : (isAsset ? [20,30,22,8,14,12,14,16] : [20,30,8,14,12,14,16]));
+  if(hasFive) widths = widths.concat([16]);
   if(hasMon) widths = widths.concat([14]);
   const style = {
     cols: widths.length,
     valStart: budValStartIdx(),
-    valCount: hasMon ? 2 : 1,
-    numCols: isPlan ? (isAsset ? [4] : [3]) : (isAsset ? [4,5] : [3,4]),
+    valCount: budValKeys().length,
+    numCols: budDone() ? [] : isPlan ? (isAsset ? [4] : [3]) : (isAsset ? [4,5] : [3,4]),
     leftCols: isAsset ? [0,1,2] : [0,1]
   };
   if(errCol) style.errCol = true;
@@ -1864,9 +1963,9 @@ function budSaveXlsx(XLSX, wb, filename){
   setTimeout(()=>{URL.revokeObjectURL(url); a.remove();},800);
 }
 function budDownloadTpl(){
-  /* 导入模板文件名（2026-12-04 规范）：年度=指标全年预算填报模板_{业务单元}_{X}年.xlsx；五年=指标五年规划填报模板_{业务单元}_{X}年.xlsx */
-  budExportFile(budState.mode === 'plan' ? '指标五年规划填报模板_' : '指标全年预算填报模板_')
-    .then(()=> showToast('模板已下载：请' + (budState.mode==='plan' ? '填写最后一列「*' + budPlanYears()[4] + '年预算值」' : (budShowMonthCol() ? '填写「*' + budState.year + '年预算值」与「*' + budMonthColName() + '」两列' : '填写最后一列「*' + budState.year + '年预算值」')) + '；如需调整指标顺序，直接调整模板中的行顺序（导入后按模板行顺序自动编号排序号）'))
+  /* 导入模板文件名（2026-12-04 规范；2026-12-25 增完成值）：年度=指标全年预算填报模板_{业务单元}_{X}年.xlsx；五年=指标五年规划填报模板_{业务单元}_{X}年.xlsx；完成值=指标完成值填报模板_{业务单元}_{X}年.xlsx */
+  budExportFile(budState.mode === 'plan' ? '指标五年规划填报模板_' : (budDone() ? '指标完成值填报模板_' : '指标全年预算填报模板_'))
+    .then(()=> showToast('模板已下载：请' + (budState.mode==='plan' ? '填写最后一列「*' + budPlanYears()[4] + '年预算值」' : (budDone() ? '填写最后一列「*' + budMonthColName() + '」' : (budShowMonthCol() ? '填写「*' + budState.year + '年' + budWord() + '」与「*' + budMonthColName() + '」两列' : (budShowFiveCol() ? '填写「*' + budState.year + '年' + budWord() + '」与「*' + budFiveColName() + '」两列' : '填写最后一列「*' + budState.year + '年' + budWord() + '」')))) + '；如需调整指标顺序，直接调整模板中的行顺序（导入后按模板行顺序自动编号排序号）'))
     .catch(err => showToast('模板下载失败：' + err.message));
 }
 /* 导出当前填报表：与下载模板同构（表头+数据行，含已填草稿值），文件名区分前缀 */
@@ -1887,9 +1986,9 @@ function budExportFile(prefix){
 }
 function budExport(){
   budgetCollectInputs();   // 先收拢页面已填内容，导出结果与所见一致
-  /* 导出文件名（2026-12-07 规范）：年度=指标全年预算填报表_{业务单元}_{X}年.xlsx；五年=指标五年规划填报表_{业务单元}_{规划截止年}年.xlsx */
-  budExportFile(budState.mode === 'plan' ? '指标五年规划填报表_' : '指标全年预算填报表_')
-    .then(()=> showToast('已导出「' + (BUDGET_UNITS.find(x=>x.key===budState.unit)||{}).label + ' ' + (budState.mode==='plan' ? budPlanYears()[4] + ' 年' : budState.year + ' 年') + '」' + (budState.mode==='plan' ? '指标五年规划填报表' : '指标全年预算填报表')))
+  /* 导出文件名（2026-12-07 规范；2026-12-25 增完成值）：年度=指标全年预算填报表_{业务单元}_{X}年.xlsx；五年=指标五年规划填报表_{业务单元}_{规划截止年}年.xlsx；完成值=指标完成值填报表_{业务单元}_{X}年.xlsx */
+  budExportFile(budState.mode === 'plan' ? '指标五年规划填报表_' : (budDone() ? '指标完成值填报表_' : '指标全年预算填报表_'))
+    .then(()=> showToast('已导出「' + (BUDGET_UNITS.find(x=>x.key===budState.unit)||{}).label + ' ' + (budState.mode==='plan' ? budPlanYears()[4] + ' 年' : budState.year + ' 年') + '」' + (budState.mode==='plan' ? '指标五年规划填报表' : (budDone() ? '指标完成值填报表' : '指标全年预算填报表'))))
     .catch(err => showToast('导出失败：' + err.message));
 }
 
@@ -1954,10 +2053,10 @@ function bud2DownloadErr(){
       try{ budStyleSheet(ws, cfg.style); }catch(e){ /* 样式失败降级 */ } }
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, budState.mode === 'plan' ? '五年规划填报' : '预算填报');
-    /* 错误附件文件名（2026-12-04 规范）：年度=指标全年预算填报模板_错误说明_{X}年.xlsx；五年=指标五年规划填报模板_错误说明_{截止年}年.xlsx */
+    /* 错误附件文件名（2026-12-04 规范；2026-12-25 增完成值）：年度=指标全年预算填报模板_错误说明_{X}年.xlsx；五年=指标五年规划填报模板_错误说明_{截止年}年.xlsx；完成值=指标完成值填报模板_错误说明_{X}年.xlsx */
     budSaveXlsx(XLSX, wb, budState.mode === 'plan'
       ? '指标五年规划填报模板_错误说明_' + budPlanYears()[4] + '年.xlsx'
-      : '指标全年预算填报模板_错误说明_' + budState.year + '年.xlsx');
+      : (budDone() ? '指标完成值填报模板_错误说明_' : '指标全年预算填报模板_错误说明_') + budState.year + '年.xlsx');
     showToast('错误附件已下载：按最后一列「错误说明」修正后可直接重新上传');
   }).catch(err => showToast('错误附件下载失败：' + err.message));
 }
@@ -2016,14 +2115,14 @@ function bud2DoImport(){
        应填列照常数值格式 + 必填校验 */
     const missIdx = [];
     vals.forEach((v,j)=>{
-      const isM = String(keys[j]).charAt(0) === 'M';
-      const na = isM ? naM : naY;
-      const naTxt = isM ? '无需填写指标值' : '无需填写年度预算值';
+      const isM = budIsMKey(keys[j]);
+      const isF = budIsFKey(keys[j]);
+      const na = !isM && !isF && naY;   // 仅年度预算值列可免填豁免（月/完成值/五年列一律必填，2026-12-27）
       if(na){
-        if(v !== '' && v !== naTxt && v !== '不适用') errs.push('该指标' + (isM ? '无需填写指标值' : '在「高质量发展」下无需填写年度预算值') + '，请保留原文字或清空该列，当前填写「' + v + '」');
+        if(v !== '' && v !== budNaYearText() && v !== '不适用') errs.push('该指标在「高质量发展」下' + budNaYearText() + '，请保留原文字或清空该列，当前填写「' + v + '」');
       } else {
         numOrMiss(j);
-        if(it && v === '') missIdx.push(j);
+        if(it && v === '') missIdx.push(j);   // 完成值/五年目标值均必填
       }
     });
     if(it && errs.length===0 && missIdx.length){
@@ -2053,8 +2152,8 @@ function bud2DoImport(){
     x.vals.forEach((v,j)=>{
       /* 免填列不写草稿（「无需填写…」文字不进 vals 存储）：年度列 naY、月指标值列 naM 各自跳过（2026-12-08/23）；
          应填列照常写入 */
-      const isM = String(keys[j]).charAt(0) === 'M';
-      if(isM ? x.naM : x.naY) return;
+      const isM = budIsMKey(keys[j]);
+      if(budIsFKey(keys[j]) ? false : (isM ? x.naM : x.naY)) return;   // 五年列照常写草稿；免填列不写
       if(v !== ''){ budState.vals[keys[j] + '|' + budState.unit + '|' + x.it.rawName] = v; filled++; }
     });
   });
@@ -2105,12 +2204,24 @@ document.getElementById('budRoot').addEventListener('click', (e)=>{
   else if(action === 'bud-submit'){ budgetSubmit(); }
   else if(action === 'bud-import-open'){ bud2OpenImport(); }
   else if(action === 'bud-export'){ budExport(); }
-  /* 页签切换（2026-11-17）：年度预算填报 ↔ 五年规划填报。先收拢已填内容（共用 vals 存储），再退出编辑态重渲染 */
-  else if(action === 'bud-mode-year' || action === 'bud-mode-plan'){
-    const m = action === 'bud-mode-plan' ? 'plan' : 'year';
+  else if(action === 'bud-tag-kao' || action === 'bud-tag-hq'){
+    /* 列表上方快捷筛选页签（2026-12-25 调整）：指标标签下拉已删除，页签为唯一标签入口——单选不可取消；
+       点击=仅显示该标签数据（考核→含★标签的行/银行考核清单；高质量→含高质量标签的行/银行高质量清单） */
+    budState.theme = action === 'bud-tag-kao' ? '考核@only' : '高质量发展@only';
+    budgetCollectInputs();
+    budState.editing = false;
+    budState.showErr = false;
+    renderBudgetPanel();
+  }
+  /* 页签切换（2026-12-27 调整：五年规划填报页签已删除，仅目标值填报 / 完成值填报）。先收拢已填内容（共用 vals 存储），再退出编辑态重渲染 */
+  else if(action === 'bud-mode-year' || action === 'bud-mode-done'){
+    const m = action === 'bud-mode-done' ? 'done' : 'year';
     if(m === budState.mode) return;
     budgetCollectInputs();
     budState.mode = m;
+    /* 年度页签已删除指标标签下拉（2026-12-25），标签由「考核/高质量」页签控制：
+       切到年度时把基础标签归一为对应页签选中态（考核→考核@only / 高质量发展→高质量发展@only） */
+    if(m === 'year' && !/@only$/.test(budState.theme)) budState.theme = budEffTheme(budState.theme) + '@only';
     budState.editing = false;
     budState.showErr = false;
     renderBudgetPanel();
