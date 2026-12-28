@@ -1814,16 +1814,21 @@ const BUD_NA_HQ = {
 };
 function budIsNaYear(it){
   if(budState.mode !== 'year' || budEffTheme(budState.theme) !== '高质量发展' || !it) return false;   // 年度预算填报专属（2026-12-26：完成值页年度完成值不受免填规则影响）
-  /* 2026-12-24 需求：高质量发展标签下预算年度=2026 时，任何业务单元的全部指标均免填年度预算值
-     （末列置灰「无需填写年度预算值」）；2027 年及以后按名单规则 */
-  if(budState.year === 2026) return true;
+  /* 2026-12-28 需求：2026 年度目标值全面放开填写——撤销原「高质量发展+2026 全表免填」规则，
+     且 2026 下名单豁免（营业收入等）同样不生效，整列渲染输入框、必填 */
+  if(budState.year === 2026) return false;
   const list = BUD_NA_HQ[budState.unit] || [];
   return list.indexOf(String(it.rawName == null ? '' : it.rawName).trim()) >= 0;
 }
 /* 月列免填白名单已下线（2026-12-27 需求）：完成值填报页所有指标均需填写完成值，不再置灰「无需填写指标值」；
    原考核名单（新增有效授信客户数/公司基石客户净增/低成本存款年日均余额净增 3 项）一并移除 */
 function budIsNaMonth(it){ return false; }
-function budValStartIdx(){ return (budState.unit === 'asset' ? 1 : 0) + (budState.mode === 'plan' ? 5 : (budState.mode === 'done' ? 3 : 6)); }   // 模板第一个可填列索引：资产含指标口径列 +1（五年资产6/其他5；年度资产7/其他6；完成值删X-1/最新/日期三列后资产4/其他3）
+function budValStartIdx(){
+  /* 模板第一个可填列索引：资产含指标口径列 +1（五年资产6/其他5；年度资产7/其他6）
+     完成值页（2026-12-28 表头与页面对齐）：可填列恒为末列——序号/编号/名称/[口径]/单位/年度目标值/[五年目标值]/*完成值 */
+  if(budState.mode === 'done') return budTplHeaders().length - 1;
+  return (budState.unit === 'asset' ? 1 : 0) + (budState.mode === 'plan' ? 5 : 6);
+}
 /* 模板/导出表头（2026-12-07 调整）：删除「排序号」列——排序号仅页面展示与调序用；
    两页签+华润资产：指标名称后均含「指标口径」列（与页面一致）；导入按模板数据行（指标名称）先后顺序重排页面并自动编号 1..N */
 function budTplHeaders(){
@@ -1836,7 +1841,10 @@ function budTplHeaders(){
   const monCol = budShowMonthCol() ? ['*' + budMonthColName()] : [];   // 2026-12-23：年度+华润银行追加填报月份列（末列；列名=年度+两位月+指标值，如 *202611指标值）
   const fiveCol = budShowFiveCol() ? ['*' + budFiveColName()] : [];   // 2026-12-26：年度+高质量五年目标值列（必填带*，如 *2030年五年目标值）
   const mainCol = budDone() ? [] : ['*' + y + '年' + budWord()];   // 完成值页删「X年完成值」列（2026-12-27）
-  if(budDone()) return ['指标标准编号','指标名称', ...calCol,'指标单位', ...monCol];   // 完成值页模板删 X-1预算值/最新实际值/最新实际值日期三列（2026-12-27）
+  if(budDone()){
+    /* 完成值页模板（2026-12-28 调整）：表头与页面完全一致——序号 + 编号/名称/[口径]/单位 + 年度目标值带出列 + [五年目标值带出列(高质量)] + *完成值（末列） */
+    return ['序号','指标标准编号','指标名称', ...calCol,'指标单位', y + '年年度目标值', ...(budShowDoneFiveCol() ? [budFiveColName()] : []), ...monCol];
+  }
   return ['指标标准编号','指标名称', ...calCol,'指标单位', (y-1) + '年预算值','最新实际值','最新实际值日期', ...mainCol, ...fiveCol, ...monCol];
 }
 function budTplAoa(){
@@ -1847,13 +1855,16 @@ function budTplAoa(){
   const aoa = [ budTplHeaders() ];
   rows.forEach((it, idx)=>{
     const cells = new Array(budTplHeaders().length).fill('');
-    cells[0] = it.code; cells[1] = it.rawName;
-    let c = 2;
+    let c = 0;
+    if(budDone()){ cells[c++] = idx + 1; }   // 序号列（2026-12-28 与页面对齐；导入忽略该列，行序以指标行位置为准）
+    cells[c++] = it.code; cells[c++] = it.rawName;
     if(hasCal){ cells[c++] = it.caliber || ''; }
     cells[c++] = it.unit;
     if(budState.mode === 'plan'){ cells[c++] = it.latest || ''; cells[c] = latestDate; }
     else if(budDone()){
-      /* 完成值页模板（2026-12-27）：删 X-1预算值/最新实际值/最新实际值日期三列，紧随单位列即完成值列（由下方 keys 回填） */
+      /* 带出参考列（2026-12-28，与页面同源同序）：X年年度目标值=目标值页年度草稿；X年五年目标值(高质量)=F键草稿；未填留空。只读参考，导入不回写 */
+      cells[c++] = budState.vals[budState.year + '|' + budState.unit + '|' + it.rawName] || '';
+      if(budShowDoneFiveCol()) cells[c++] = budState.vals[budFiveKey() + '|' + budState.unit + '|' + it.rawName] || '';
     }
     else {
       cells[c++] = (it.budget && it.budget !== '-') ? it.budget : ''; cells[c++] = it.latest || ''; cells[c] = latestDate;
@@ -1888,16 +1899,24 @@ function budStyleCfg(errCol){
   let widths = isPlan
     ? (isAsset ? [20,30,22,8,12,14,22] : [20,30,8,12,14,22])
     : (budDone()
-        ? (isAsset ? [20,30,22,8] : [20,30,8])   // 完成值页删「X年完成值/X-1预算值/最新实际值/日期」列（2026-12-27），完成值列由下方 hasMon 追加
+        ? (isAsset ? [6,20,30,22,8] : [6,20,30,8])   // 完成值页（2026-12-28 与页面对齐）：序号/编号/名称/[口径]/单位；带出列与完成值列在下方追加
         : (isAsset ? [20,30,22,8,14,12,14,16] : [20,30,8,14,12,14,16]));
+  if(budDone()){
+    widths = widths.concat([14]);                                     // X年年度目标值带出列
+    if(budShowDoneFiveCol()) widths = widths.concat([16]);            // X年五年目标值带出列（高质量视图）
+  }
   if(hasFive) widths = widths.concat([16]);
   if(hasMon) widths = widths.concat([14]);
+  /* 数值右对齐列索引：完成值页=年度目标值带出列(资产4/其他5)与五年带出列(HQ 资产5/其他4，紧随其后)；五年页签=最新实际值；年度页签=X-1预算值+最新实际值 */
+  const numCols = budDone()
+    ? ((isAsset ? [5] : [4]).concat(budShowDoneFiveCol() ? [isAsset ? 6 : 5] : []))
+    : isPlan ? (isAsset ? [4] : [3]) : (isAsset ? [4,5] : [3,4]);
   const style = {
     cols: widths.length,
     valStart: budValStartIdx(),
     valCount: budValKeys().length,
-    numCols: budDone() ? [] : isPlan ? (isAsset ? [4] : [3]) : (isAsset ? [4,5] : [3,4]),
-    leftCols: isAsset ? [0,1,2] : [0,1]
+    numCols,
+    leftCols: budDone() ? (isAsset ? [1,2,3] : [1,2]) : (isAsset ? [0,1,2] : [0,1])   // 完成值页首列多「序号」，编号/名称/[口径]列右移一位
   };
   if(errCol) style.errCol = true;
   const widthsOut = widths.map(w=>({wch:w}));
@@ -2154,7 +2173,8 @@ function bud2DoImport(){
   const results = []; let errCount = 0;
   for(let i=headI+1;i<aoa.length;i++){
     const r = aoa[i]||[];
-    const code = norm(r[0]), name = String(r[1]==null?'':r[1]).trim();
+    const codeIdx = budDone() ? 1 : 0;   // 完成值模板首列为序号（2026-12-28 与页面对齐），编号/名称右移一位；序号列不参与校验
+    const code = norm(r[codeIdx]), name = String(r[codeIdx+1]==null?'':r[codeIdx+1]).trim();
     const vals = keys.map((k,j)=>norm(r[vStart+j]));
     if(!code && !name && vals.every(v=>v==='')) continue;                          // 空行
     const pairKey = code + '||' + budNormalizeHead(name);
