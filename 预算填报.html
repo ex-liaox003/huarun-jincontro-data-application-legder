@@ -494,7 +494,7 @@ td.code{ font-family:Consolas,"Courier New",monospace; color:#b0791a; }
 <div class="overlay" id="bud2ImportOverlay">
   <div class="modal">
     <div class="modal-head">
-      <div class="modal-title">导入预算模板 · <span id="bud2ImportScope"></span></div>
+      <div class="modal-title"><span id="bud2ImportKind">导入目标值模板</span> · <span id="bud2ImportScope"></span></div>
       <button type="button" class="modal-close" data-close="bud2ImportOverlay">✕</button>
     </div>
     <div class="modal-body">
@@ -1470,8 +1470,8 @@ function renderBudgetPanel(){
           <button class="btn" data-action="bud-edit" type="button">${IC.edit}编辑</button>
         `}
         <button class="btn btn-primary" data-action="bud-submit" type="button" title="校验必填项后提交${isPlan?'五年规划预算值':(budDone()?'完成值':'本年度'+budWord())}">${IC.submit}提交</button>
-        <button class="btn btn-ghost" data-action="bud-import-open" type="button" title="先下载模板填写后上传，导入前自动校验表头与指标">${IC.up}导入</button>
-        <button class="btn" data-action="bud-export" type="button" title="导出当前业务单元的填报表（含已填草稿）">${IC.down}导出</button>
+        <button class="btn btn-ghost" data-action="bud-import-open" type="button" title="${budDone()?'完成值导入暂未开放':'先下载模板填写后上传，导入前自动校验表头与指标'}"${budDone()?' disabled':''}>${IC.up}导入</button>
+        <button class="btn" data-action="bud-export" type="button" title="${budDone()?'完成值导出暂未开放':'导出当前业务单元的填报表（含已填草稿）'}"${budDone()?' disabled':''}>${IC.down}导出</button>
     </div>
     <div class="table-wrap">
     <table class="data-table bud-table${isPlan?' bud-plan-table':''}${budShowFiveCol()?' bud-hq-table':''}${editing?' bud-edit-mode':''}"><thead><tr>
@@ -1480,7 +1480,7 @@ function renderBudgetPanel(){
         <th class="bud-p-unit">指标单位</th>
         ${isPlan ? `<th class="bud-p-latest">最新实际值</th><th class="bud-p-date bud-req bud-hei">最新实际值日期</th>
         <th class="bud-req bud-range-col"><span class="bud-req-star">*</span>${planYears[4]}年预算值</th>`
-                 : `${budDone() ? '' : `<th class="bud-amt-col">${lastY}年预算值</th><th class="bud-amt-col">最新实际值</th><th class="bud-req bud-hei">最新实际值日期</th>`}
+                 : `${budDone() ? '' : `<th class="bud-amt-col">${lastY}年年度目标值</th><th class="bud-amt-col">最新实际值</th><th class="bud-req bud-hei">最新实际值日期</th>`}
         ${budDone() ? '' : `<th class="bud-req bud-val-col"><span class="bud-req-star">*</span>${y}年${budWord()}</th>`}${budShowFiveCol() ? `<th class="bud-req bud-fiv-col"><span class="bud-req-star">*</span>${budFiveColName()}</th>` : ''}${budShowMonthCol() ? (budDone() ? `<th class="bud-amt-col">${y}年年度目标值</th>${budShowDoneFiveCol() ? `<th class="bud-amt-col">${budFiveColName()}</th>` : ''}` : '') + `<th class="bud-req bud-val-col"><span class="bud-req-star">*</span>${budMonthColName()}</th>` : ''}`}
       </tr></thead>`;
 
@@ -1489,7 +1489,7 @@ function renderBudgetPanel(){
     /* 空态提示按页签区分：年度看全年预算相关字段，五年看高质量/五年目标预算字段（12-08） */
     const emptyTip = isPlan
       ? '未查询到匹配的数据，请先在指标标准库中去维护：“高质量发展指标”、“是否有五年目标预算”字段值'
-      : '未查询到匹配的数据，请先在指标标准库中去维护："年度考核指标"or“高质量发展指标”、"是否有年度预算"字段值';
+      : '未查询到匹配的数据，请先在指标标准库中去维护："年度考核指标"or“高质量发展指标”字段值';
     html += `<tbody><tr><td colspan="${totalCols}"><div class="bud-empty-tip">${emptyTip}</div></td></tr>`;
   } else {
     html += `<tbody>`;
@@ -1845,7 +1845,7 @@ function budTplHeaders(){
     /* 完成值页模板（2026-12-28 调整）：表头与页面完全一致——序号 + 编号/名称/[口径]/单位 + 年度目标值带出列 + [五年目标值带出列(高质量)] + *完成值（末列） */
     return ['序号','指标标准编号','指标名称', ...calCol,'指标单位', y + '年年度目标值', ...(budShowDoneFiveCol() ? [budFiveColName()] : []), ...monCol];
   }
-  return ['指标标准编号','指标名称', ...calCol,'指标单位', (y-1) + '年预算值','最新实际值','最新实际值日期', ...mainCol, ...fiveCol, ...monCol];
+  return ['指标标准编号','指标名称', ...calCol,'指标单位', (y-1) + '年年度目标值','最新实际值','最新实际值日期', ...mainCol, ...fiveCol, ...monCol];
 }
 function budTplAoa(){
   const latestDate = budLatestDate();
@@ -1959,7 +1959,8 @@ function budStyleSheet(ws, opt){
         /* 编号列（列0）金色等宽（页面 .bud-auto 弱化展示）、名称列（列1）加粗（页面 lv0 加粗） */
         st.font = { sz:10.5, name:'微软雅黑', color:{rgb: (c===0) ? 'C8962E' : '1F2937'}, bold:(c===1) };
         if(c===0) st.font.name = 'Courier New';
-        /* 数据区（含最后一列 *X年预算值）统一白底（2026-11-05），无背景色 */
+        /* 模板填写引导（2026-12-28 需求，仅下载模板传 greyRO）：必填列（页面红*填报列）单元格白底，其余数据列置灰；导出/错误附件不受影响 */
+        if(opt.greyRO) st.fill = { fgColor:{ rgb: (c>=valStart && c<valStart+valCount) ? 'FFFFFF' : 'F0F1F3' } };
       }
       if(errCol && c === cols && r === 0){ st.fill = { fgColor:{rgb:'D64550'} }; }         // 错误说明表头深红
       if(errCol && c === cols && r > 0){ st.fill = errFill; st.font = { sz:10.5, name:'微软雅黑', color:{rgb:'B91C1C'} }; st.alignment = { vertical:'top', horizontal:'left', wrapText:true }; }
@@ -2038,18 +2039,19 @@ function budSaveXlsx(XLSX, wb, filename){
 }
 function budDownloadTpl(){
   /* 导入模板文件名（2026-12-04 规范；2026-12-28 更名）：目标值=指标目标值填报模板_{业务单元}_{目标年度}年.xlsx；五年=指标五年规划填报模板_{业务单元}_{X}年.xlsx；完成值=指标完成值填报模板_{业务单元}_{完成年度}{填报月份}.xlsx（如 …_华润银行_202711.xlsx） */
-  budExportFile(budState.mode === 'plan' ? '指标五年规划填报模板_' : (budDone() ? '指标完成值填报模板_' : '指标目标值填报模板_'))
+  /* 模板下载引导底色（2026-12-28 需求，目标值页签）：必填列白底、其余列置灰 */
+  budExportFile(budState.mode === 'plan' ? '指标五年规划填报模板_' : (budDone() ? '指标完成值填报模板_' : '指标目标值填报模板_'), budState.mode === 'year' ? {greyRO:true} : undefined)
     .then(()=> showToast('模板已下载：请' + (budState.mode==='plan' ? '填写最后一列「*' + budPlanYears()[4] + '年预算值」' : (budDone() ? '填写最后一列「*' + budMonthColName() + '」' : (budShowMonthCol() ? '填写「*' + budState.year + '年' + budWord() + '」与「*' + budMonthColName() + '」两列' : (budShowFiveCol() ? '填写「*' + budState.year + '年' + budWord() + '」与「*' + budFiveColName() + '」两列' : '填写最后一列「*' + budState.year + '年' + budWord() + '」')))) + '；如需调整指标顺序，直接调整模板中的行顺序（导入后按模板行顺序自动编号排序号）'))
     .catch(err => showToast('模板下载失败：' + err.message));
 }
 /* 导出当前填报表：与下载模板同构（表头+数据行，含已填草稿值），文件名区分前缀 */
-function budExportFile(prefix){
+function budExportFile(prefix, extra){
   return loadSheetJS().then(XLSX => {
     const aoa = budTplAoa();
     const ws = XLSX.utils.aoa_to_sheet(aoa);
     { const cfg = budStyleCfg();
       ws['!cols'] = cfg.widths;
-      try{ budStyleSheet(ws, cfg.style); }catch(e){ /* 样式失败降级为纯数据 */ } }
+      try{ budStyleSheet(ws, Object.assign({}, cfg.style, extra||{})); }catch(e){ /* 样式失败降级为纯数据 */ } }
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, budState.mode === 'plan' ? '五年规划填报' : '预算填报');
     const unitLabel = (BUDGET_UNITS.find(x=>x.key===budState.unit)||{}).label || '';
@@ -2085,6 +2087,8 @@ function bud2OpenImport(){
   bud2Reset();
   const unitLabel = (BUDGET_UNITS.find(x=>x.key===budState.unit) || BUDGET_UNITS[0]).label;
   const scope = budState.mode === 'plan' ? (budPlanYears()[0] + '—' + budPlanYears()[4] + ' 年（五年规划）') : (budState.year + ' 年');
+  /* 弹框标题前缀随页签（2026-12-28 需求）：目标值/完成值术语与菜单、附件命名统一 */
+  document.getElementById('bud2ImportKind').textContent = budState.mode === 'plan' ? '导入五年规划模板' : (budDone() ? '导入完成值模板' : '导入目标值模板');
   document.getElementById('bud2ImportScope').textContent = unitLabel + ' · ' + scope;
   document.getElementById('bud2ImportOverlay').classList.add('show');
 }
@@ -2243,7 +2247,8 @@ function bud2DoImport(){
   budState.showErr = false;
   renderBudgetPanel();
   if(isPlan) showToast('导入成功：已填充 ' + filled + ' 项五年规划预算值（草稿），请核对后「提交」');
-  else showToast('导入成功：已填充 ' + filled + ' 项 ' + y + '年预算值（草稿），请核对后「提交」');
+  else if(budDone()) showToast('导入成功：已填充 ' + filled + ' 项 ' + budMonthColName() + '（草稿），请核对后「提交」');   // 完成值页术语=YYYYMM完成值（2026-12-28 修正）
+  else showToast('导入成功：已填充 ' + filled + ' 项 ' + y + '年' + budWord() + '（草稿），请核对后「提交」');   // 目标值页（2026-12-28 需求）=「X年年度目标值」
 }
 
 function showToast(msg){ toast(msg, /失败/.test(msg) ? 'err' : 'ok'); }
