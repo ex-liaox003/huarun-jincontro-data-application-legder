@@ -266,6 +266,12 @@ td.code{ font-family:Consolas,"Courier New",monospace; color:#b0791a; }
 /* ===== 预算填报 V2 版样式（2026-10-30 并入；全部限定 #viewV2 作用域，浅橙主题） ===== */
 #viewV2 .bud-inner{ width:100%; margin:0 auto; padding:0 24px; }
 #viewV2 .bud-toolbar{display:flex; align-items:center; gap:26px; background:#fff; border-radius:10px; padding:14px 20px; margin-bottom:12px; box-shadow:0 1px 3px rgba(0,0,0,0.08); flex-wrap:wrap;}
+/* 面包屑导航（2026-12-28）：查询条件区上方；上级可点击=展开顶部「指标填报」下拉切换页面，当前页主题金色高亮 */
+#viewV2 .bud-crumb{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#9aa3ad;margin-bottom:10px;}
+#viewV2 .bud-crumb .crumb-sep{color:#c9cfd8;}
+#viewV2 .bud-crumb .crumb-root{color:#6b7280;cursor:pointer;padding:2px 6px;border-radius:4px;transition:color .15s,background .15s;}
+#viewV2 .bud-crumb .crumb-root:hover{color:var(--c-accent);background:#fff4dd;}
+#viewV2 .bud-crumb .crumb-cur{color:#b57207;font-weight:600;}
 #viewV2 .bud-field{display:flex; align-items:center; gap:10px;}
 #viewV2 .bud-field-label{font-size:13px; color:var(--c-text); font-weight:600; display:flex; align-items:center; gap:7px; white-space:nowrap;}
 #viewV2 .bud-field-label::before{content:''; width:3px; height:14px; border-radius:2px; background:var(--c-primary);}
@@ -1445,6 +1451,7 @@ function renderBudgetPanel(){
   const tOpts = THEME_OPTS.map(v => `<option value="${v}"${v===budEffTheme(budState.theme)?' selected':''}>${v}</option>`).join('');
 
   let html = `
+    <div class="bud-crumb"><span class="crumb-root" data-action="bud-crumb-root" title="指标填报——点击展开菜单切换填报页面">指标填报</span><span class="crumb-sep">›</span><span class="crumb-cur">${budState.mode === 'plan' ? '五年规划填报' : (budDone() ? '完成值填报' : '目标值填报')}</span></div>
     <div class="bud-toolbar">
       <div class="bud-field"><span class="bud-field-label">业务单元</span>
         <select class="bud-select" id="budUnitSel"${editing?' disabled':''}>${uOpts}</select></div>
@@ -2279,6 +2286,13 @@ document.getElementById('budRoot').addEventListener('click', (e)=>{
   const btn = e.target.closest('[data-action]');
   if(!btn) return;
   const action = btn.dataset.action;
+  if(action === 'bud-crumb-root'){
+    /* 面包屑上级（2026-12-28）：展开顶部「指标填报」下拉，支持切换到另一填报页面 */
+    e.stopPropagation();   // 阻止冒泡到 document 级「点击外部收起菜单」监听（否则同一点击会被立即收起）
+    const drop = document.getElementById('budgetDrop');
+    if(drop) drop.classList.add('open');
+    return;
+  }
   if(action === 'nav-sheet'){
     document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active', b === btn));
     const panel = document.getElementById('panel-' + BUDGET_KEY);
